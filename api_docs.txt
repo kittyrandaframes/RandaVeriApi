@@ -1,0 +1,358 @@
+NIN Validation API Documentation
+Base URL
+http://premiere.vuvaa.com/demo/NIN_Validation/nin_processor
+Overview
+This API provides endpoints for NIN (National Identity Number) validation services, user management,
+wallet operations, and transaction history.
+Authentication
+All endpoints use encrypted payload authentication. Request bodies should contain a payload field with
+encrypted data.
+Encryption Details
+• Algorithm: AES-256-CBC
+• Demo Encryption Key: FD!-F=15B46BAD21
+• IV: 0123456789012345
+N/B
+Authentication
+• Requirement: Every endpoint must be accessed with a valid Bearer token (<accessToken>).
+• Exceptions:
+o /create_user
+o /login
+These endpoints do not require authentication.
+• Getting an Access Token:
+o You can obtain a valid accessToken by calling the /login endpoint with your credentials.
+o Use this token in the Authorization header for all protected endpoints:
+Authorization: Bearer <accessToken>
+All sensitive request data must be encrypted using AES-256-CBC encryption and Base64 encoded before
+transmission. Similarly, encrypted response payloads must be Base64 decoded and decrypted using the
+same key.
+Endpoints
+1. Create User
+Creates a new user account in the system.
+Endpoint: POST /create_user
+Request Body:
+Payload:
+{
+"payload":
+"u0N8ngdpClK5d5hrcbC4OH6iqjOahNmbtYRv+SwPR2paSBuKbbSOAcejWKUk0QG+1OxXB
+BU2Wtcsi1SKErDDkQlpSBOFg2zB5/S6vPnNNtIQDg60rZjuF/ohuP9noRbOZaSwEWgdlDE
+bxc7kg/JmbuoAHqzxWT4oN/JISGgMXrICNjsNhOZ8v2RFZXTlHvfSRTi+pmFPZkELd0/9P
+8GNiKhWU2uk+01GNeqHpIN0MC9BlWlM7r71DCpcJclMwGgKeOtX+o9lxXo6e7w+UAAZTlp
+/ICh2cFeFlB7m/r5MUppBtV7BFx75Syq4mRHLeJjRUJNKFNAQTqdzzXlvLArhUs9wPVyMu
+iJbeDhZQ9h2LH4SwjLluMTbh66H289mZFSfkZh/AxPVngI/1HF2Uqgm4i2pTns12I5zKcB
+8czzK1CzyLAOpvfPU8siTDCpVBraz"
+}
+Decrypted Payload Structure:
+{
+"email": "testninacct6@mail.com",
+"password": "2025@Nimc",
+"firstname": "Test",
+"lastname": "User 6",
+"username": "testninacct6@mail.com",
+"dob": "1997-10-12",
+"gender": "Male",
+"address": "Adamu shuaibu crescent",
+"state": "FCT",
+"phone": "08065581166",
+"account_level": "2",
+"enterprise_id": "Fgwzi7hZtWU",
+"ip_addresses": [
+"127.0.0.1",
+"::1"
+]
+}
+Parameters:
+Field Type Required Description
+email string Yes User's email address
+password string Yes Account password
+firstname string Yes User's first name
+lastname string Yes User's last name
+username string Yes Unique username
+dob string Yes Date of birth (DD-MM-YYYY)
+gender string Yes Gender (Male/Female)
+address string Yes Physical address
+state string Yes State of residence
+phone string Yes Phone number
+account_level string Yes Account level (1-5)
+enterprise_id string Yes Unique enterprise identifier
+ip_addresses array Yes Array of whitelisted IP addresses (IPv4 and/or IPv6)
+Success Response:
+{
+"payload":
+"A81sCyRZbajQ8aHjOJ0jobMEFUMueuwWLK/wjIzY2E0S0ebIxZ2prgZ6URyIc6TCESWiC
+YHR+R6jkPaZswN9xw=="
+}
+Decrypted Success Response:
+{
+"status": 200,
+"message": "Account created successfully."
+}
+2. Authentication (Login)
+Creates a new user account in the system.
+Endpoint: POST /login
+Request Body:
+Payload:
+{
+"payload":"4yJUy2xRQ9bI39cg3fSGq3Oz0JOTGWiRP0QQVtex+J5sysylCeVIlh
+2RIhzgekCAlKQ3RD5SH4dYSgfcCIFdoQ=="
+}
+Decrypted Payload:
+{
+"username": "omailcentre@gmail.com",
+"password": "2025@Nimc"
+}
+Success Response:
+{
+"payload":
+"A81sCyRZbajQ8aHjOJ0joZRkll3msOa9KSHzVOm4MIrqTZBtXYMdsOoDvM9CnMp05+XE7
+ih/AXNxGzANucHdxnIwvmJgY0uzsIMwrDz6issNv3mLLwuLI75F+cWeanurL0Q1lyx7Cfx
+yysMW+/M9xYhwpnaBd2sz2GPZ65sm58adyCzZoj5xSY1WV8wXGWIklxhYs4OgfWGiuVBZn
+fyvY0z8e9Pa9gcV20EcQbOFyB2MdBizNXjhIqp27zEY88qR+Sg698HBcDR9pfBCEgW5QAO
+8duQHBtxOlds3ewc5kFSuyW4SkvT/FHr9H15xoiRQKLFOZ+YCxlpmH68V+2TJaf33bAgOC
+JWae/ePHf5SByF/bS13QUZj1i9l4u9lhjvpg4n3nAsD0HDneWaT3W/7Shahl5cCk0p0ckx
+Mbl5b198qPlcn6hyAmcup3LaBANsXzjosaP8REtzo31ZcjKOk6NJL6H/nyJbwaEE04zoih
+NqZwhHfBh0FjKOdBaPtUVZ8Gqx2I7K6mTN5+zMbEn68Og=="
+}
+Decrypted Success Response:
+{
+"status": 200,
+"message": "Login Successful",
+"data": {
+"access_token":
+"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpYXQiOjE3NjQzMzc5OTksImV4cCI6
+MTc2NDM0ODc5OSwidHlwZSI6ImFjY2VzcyIsInN1YiI6IjA4MDY1NTgxMTk1IiwiZW1haW
+wiOiJvbWFpbGNlbnRyZUBnbWFpbC5jb20ifQ.KbFcH4lkuP88p6xowDRe18YmgzCWAql9I
+rX-T4jK55Q",
+"user": {
+"username": "omailcentre@gmail.com",
+"name": "Gbenga Afolabi",
+"email": "omailcentre@gmail.com"
+}
+}
+}
+2. Get Wallet Details
+Retrieves wallet information for a user including validation units balance.
+Endpoint: POST /get_wallet_details
+Request Body:
+{
+"payload": "FFGYvcn1uHDKlXZ1yxpUSIJ5HaO0wxx9SGM7ZEn2PW8="
+}
+Decrypted Payload Structure:
+{
+"username": "dorisVal"
+}
+Success Response:
+{
+"payload": "TWRGiZ8HsCewJWNUXYSRTrbP1DVt+lN6VQiEbhxyeFF57M..."
+}
+Decrypted Response:
+{
+"status": "00",
+"message": "Successful",
+"data": [
+{
+"username": "dorisVal",
+"validation_units": 2
+}
+]
+}
+3. Transaction History
+Retrieves the transaction history for a user account.
+Endpoint: POST /transaction_history
+Request Body:
+{
+"payload": "FFGYvcn1uHDKlXZ1yxpUSIClJciTDF/q4q64rc/chZM="
+}
+Decrypted Payload Structure:
+{
+"username": "dorisVal"
+}
+Success Response:
+{
+"payload":
+"rCiQW6KjFe451h2qnbp3eZ4PZc5PdpZhH8m9N81mEFwkp969QF6O+6OECPcNY0zaPXJT8
+1/7Gs0MM0EKOneAWzAVP1v/lnn/TWznOZ6uDPGqFzj+Z/TjJ3Nf/9AibR3F1rJZ1g8FR3V
+IksVqAwEQEnwTSfe4DpyZjVMkBdYdrB786WrRna+hsNr1ccTjZyXaoOHOhb/8fJep0cZJh
+TwtA6YaBFsJbTnHehjSI7279fxYUqtvmxmx2p+mzu3PqX6VAzbXJX6IrL3Tqc34+J78IBF
+S9sS2AGA2dDP0P1Gepb7lC8UPc2NAgO3FkSuLJ/7FX11B01LuHFhDfANhGbIf5PmKEG0Cu
+52jYDxzDjbbwpEbER40rMUqFnHg5Yvad6kK7YchgAM0QdLVgbP1HXz8MqymGsWBcD+ZMTH
+667jEIcDiWn5YgbM//dw2JeOYX/dAiI/uGVB8lsoEar30AvxfjMRyd2qXXxtn70c+X2Kah
+XK1ihpOVJxrlR2CWIn5ynDcXeYKJvt3qvucDR4eZ5ZcABkGL1DhHOQ06CjJ7mgls6I="
+}
+Decrypted Success Response:
+{
+"status": "00",
+"message": "Successful",
+"data": [
+{
+"type": "NIN VALIDATION",
+"transaction_id": "768790591421010",
+"source_acct": "dorisVal",
+"narration": "Third-party NIN validation by dorisVal for
+NGN 1",
+"amount": "1.00",
+"charges": "0.00",
+"response_code": "00",
+"payment_mode": "vuvaa",
+"created": "2025-06-20 14:21:35",
+"payment_feedback": null,
+"validation_units_before": 3,
+"validation_units_after": 2,
+"status": "successful"
+}
+]
+}
+Transaction Status Codes:
+Code Description
+00 Successful
+51 Insufficient funds
+99 Incomplete
+4. Verify NIN
+Validates a National Identity Number and retrieves associated personal information.
+Endpoint: POST /verify_nin
+Sample NIN: '98765432109','09876543210','45612378903'
+Request Body:
+{
+"payload":
+"FFGYvcn1uHDKlXZ1yxpUSLRLTjZA3+xPaB9v/knQp+cFbp5FveV3Pjsy9tJTmmNo"
+}
+Decrypted Payload Structure:
+{
+"username": "dorisVal",
+"nin": "74756011111"
+}
+Success Response:
+{
+"payload":
+"A81sCyRZbajQ8aHjOJ0joTeG6xTCZyQzOgJLncKdKWwIfM5e9IS3s4+JW8FUlY9q/3bc0
+BgWJcX9h01JfY3C9hxfrps93FMGhCnWHgQeg6atPYtWtbKkQZzyHCEXQTggRPvHAGmYNVX
+QALMESrArZdaSgujeMThKdpqepJ1756luI3LJhKniR4GPSLkbHgwsDCMAoPlKmQJI+bM46
+dmhNEi+qaz5J1TVzLrGQ99puTUyQMTOYoEuRnQMCo0zZzwJrR5rfb2g8xqnuNui3b7qNbJ
+Zd3NIH3aJRFzghHn2jEp0snz/f1CKwaFJPmc5z+ZZdv2RI/ztBLxGuAkb6StUEFXcrM21c
++qX+iPla8ON6DmR6R5ekHqkkVJQl7GuCTNB92CqYlChKmQ5scsBEMGva/ipIkG6zdM4I0E
+au5mVfvW9q0NwqlN0LPm+ymRCQxacbUK2kRiGiNgDjL9bnGFhrUutEWM8dxMjwcbwkd5TW
+pXd5UUHt8m+82ceGshVCcOoV8OTBQPdjXWfP6IxLmE0FCqi/RP+Juj/5LW5hunzcGoWIl7
+co+RzssPnSqdczYd6e10CdYO+oWdFGAy4xD287vMYSLd+eAG9bSEjuCpcPjfTr5NKUJMEj
+5yWsVUPkLOd"
+}
+Decrypted Success Response:
+{
+"status": 200,
+"message": "Success.",
+"data": {
+"transaction_id": "768790591648006",
+"fname": "LUCY",
+"mname": "AMALACHUKWU",
+"lname": "OKOYEAGU",
+"dob": "11-11-1995",
+"phone": "08181986163",
+"stateOfOrigin": "Anambra",
+"lgaOfOrigin": "Idemili North",
+"town": "OGIDI",
+"residenceAdress": "14A NEW ROAD",
+"residenceTown": "SATALLITE",
+"residenceState": "Lagos",
+"residenceLga": "Amuwo-Odofin",
+"image": "/9j/4AAQSkZJRgABAgAAAQABAAD...",
+"validation_units_before": 2399,
+"validation_units_after": 2398
+}
+}
+Response Fields:
+Field Type Description
+transaction_id string Unique transaction identifier
+fname string First name
+mname string Middle name
+lname string Last name
+dob string Date of birth (DD-MM-YYYY)
+phone string Phone number
+stateOfOrigin string State of origin
+lgaOfOrigin string Local Government Area of origin
+town string Town of origin
+residenceAdress string Current residential address
+residenceTown string Current residential town
+residenceState string Current residential state
+residenceLga string Current residential LGA
+image string Base64 encoded photograph
+validation_units_before integer Validation units before transaction
+validation_units_after integer Validation units after transaction
+5. Delete User
+Removes a user account from the system.
+Endpoint: POST /delete_user
+Request Body:
+{
+"payload": "FFGYvcn1uHDKlXZ1yxpUSIClJciTDF/q4q64rc/chZM="
+}
+Decrypted Payload Structure:
+{
+"username": "dorisVal"
+}
+Success Response:
+{
+"payload": "TWRGiZ8HsCewJWNUXYSRTrbP1DVt+lN6VQiEbhxyeFF57M..."
+}
+Decrypted Response:
+{
+"status": "00",
+"message": "Successful",
+}
+Response Codes
+HTTP Status Codes
+Code Description
+200 Success
+400 Bad Request
+401 Unauthorized
+500 Internal Server Error
+Application Status Codes
+Code Description
+00 Successful
+51 Insufficient funds in vuvaa wallet
+99 Incomplete transaction
+Error Handling
+Error Response Format:
+{
+"status": "error_code",
+"message": "Error description",
+"payment_feedback": "Detailed error message"
+}
+Common Errors:
+• Insufficient validation units
+• Invalid NIN format
+• User not found
+• Authentication failure
+Headers
+All requests should include:
+Content-Type: application/json
+Access-Control-Allow-Origin: *
+Access-Control-Allow-Methods: PUT, GET, POST
+Notes
+1. Payload Encryption: All sensitive data is transmitted using AES-256-CBC encryption with Base64
+encoding.
+o Encryption Algorithm: AES-256-CBC
+o Demo Key: FD!-F=15B46BAD21
+o Encrypt your JSON payload, then Base64 encode it before sending
+2. Validation Units: Each NIN validation consumes 1 validation unit from the user's wallet.
+3. Date Format: All dates use YYYY-MM-DD format.
+4. Image Data: Profile images are returned as Base64 encoded JPEG strings.
+Encryption Example
+Encryption Process (Pseudo-code)
+1. Prepare your JSON data
+data = {"username": "dorisVal", "nin": "74756011111"}
+2. Convert to JSON string
+jsonString = JSON.stringify(data)
+3. Encrypt using AES-256-CBC
+encrypted = AES_encrypt(jsonString, key="FD!-F=15B46BAD21", algorithm="AES-256-CBC")
+4. Encode to Base64
+payload = base64_encode(encrypted)
+5. Send in request body
+{"payload": payload}
+Decryption Process (Pseudo-code)
+1. Receive encrypted response
+response = {"payload": "TWRGiZ8HsCewJWNUXYSRTrbP1DVt+lN6..."}
+2. Decode from Base64
+encrypted = base64_decode(response.payload)
+3. Decrypt using AES-256-CBC
+decrypted = AES_decrypt(encrypted, key="FD!-F=15B46BAD21", algorithm="AES-256-CBC")
+4. Parse JSON
+data = JSON.parse(decrypted)
+Support
+For technical support or API access credentials, please contact the system administrator.
