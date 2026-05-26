@@ -1,197 +1,129 @@
-# RandaFrame System
+# RandaVerify Self-Hosted Portal
 
-Complete three-tier NIN (National Identity Number) validation system with independent bridge API and premium React frontend.
-
-## System Architecture
+The customer-facing portal for **Self-Hosted** [RandaVerify](https://randaverify.com) integrations. Runs on your own infrastructure and proxies to RandaVerify's hosted API (`api.randaverify.com`).
 
 ```
-┌─────────────────┐       ┌──────────────────┐       ┌───────────────────┐
-│  React Client   │◄─────►│  RandaFrame API  │◄─────►│  NIN Validation   │
-│   (Browser)     │   B   │  (Independent)   │   A   │      API          │
-└─────────────────┘       └──────────────────┘       └───────────────────┘
+┌──────────────┐    ┌─────────────────────────┐    ┌─────────────────────────┐
+│ React client │───►│ This portal (FastAPI)   │───►│ api.randaverify.com     │
+│ (browser)    │    │  /api/auth/login        │    │  /v1/login              │
+│              │    │  /api/wallet/balance    │    │  /v1/me                 │
+│              │    │  /api/wallet/transactions│   │  /v1/transactions       │
+│              │    │  /api/nin/verify        │    │  /v1/verify-nin         │
+└──────────────┘    └─────────────────────────┘    └─────────────────────────┘
+                              your server                RandaVerify hosted
 ```
 
-**Connection A**: AES-256-CBC encrypted communication with Bearer token authentication  
-**Connection B**: REST API with standard JSON responses
+The portal holds **no NIN, wallet, or user data of its own** — it's a thin proxy. The hosted API at `api.randaverify.com` is the source of truth for everything: authentication, wallet balances, transaction history, NIN verifications.
 
-## Features
+## What you'll need from RandaVerify Ops
 
-- 🔐 **Secure Authentication**: User registration and login with JWT tokens
-- 💰 **Wallet Management**: Track validation units and transaction history
-- 🆔 **NIN Validation**: Verify National Identity Numbers and retrieve personal information
-- 🎨 **Premium UI**: Glassmorphism design with dark theme and smooth animations
-- 🔒 **End-to-End Encryption**: AES-256-CBC encryption for all sensitive data
-- 📱 **Responsive**: Works perfectly on desktop and mobile devices
+After your Self-Hosted purchase is confirmed, our ops team provisions:
 
-## Quick Start
+1. **A RandaVerify org for your business** — created on api.randaverify.com.
+2. **An admin username + one-time password** — issued to the email you used at checkout. You'll be required to change the password on first login.
+3. **Your purchased units credited to the org wallet** — released once you confirm your portal is installed and running.
 
-### Prerequisites
+You then create additional users inside your portal (one per teammate who'll run verifications) by hitting `/api/auth/register` with your admin token.
 
-- Python 3.8+
-- Node.js 16+
-- npm or yarn
+## Prerequisites
 
-### Backend Setup
+- **Python 3.10+**
+- **Node 18+** (for the React client in `client/`, if you use it)
+- Network access from your server to `https://api.randaverify.com`
 
-1. **Install Python dependencies**:
-   ```bash
-   cd C:/Users/Ontop/Desktop/Python_Projects/RandaFrame
-   pip install -r requirements.txt
-   ```
+## Installation
 
-2. **Configure environment variables** (already set in `.env`):
-   - Demo credentials are pre-configured
-   - Modify `.env` for production use
+### 1. Clone and install Python dependencies
 
-3. **Start the RandaFrame API server**:
-   ```bash
-   python -m uvicorn app.main:app --reload --port 8000
-   ```
-
-   API will be available at: `http://localhost:8000`  
-   API Documentation: `http://localhost:8000/docs`
-
-### Frontend Setup
-
-1. **Navigate to client directory**:
-   ```bash
-   cd client
-   ```
-
-2. **Install dependencies** (if not already done):
-   ```bash
-   npm install
-   ```
-
-3. **Start development server**:
-   ```bash
-   npm run dev
-   ```
-
-   Client will be available at: `http://localhost:5174`
-
-## Usage
-
-### 1. Register an Account
-- Navigate to `http://localhost:5174`
-- Click "Register here"
-- Fill in all required fields
-- Submit to create account
-
-### 2. Login
-- Use your credentials to login
-- Receive access token automatically
-
-### 3. Check Wallet Balance
-- View your validation units on the dashboard sidebar
-
-### 4. Validate a NIN
-- Enter an 11-digit NIN in the validation form
-- **Test NINs**: `98765432109`, `09876543210`, `45612378903`
-- Click "Verify NIN"
-- View complete personal information including photo
-
-### 5. View Transaction History
-- Scroll down on dashboard to see all transactions
-- Each validation consumes 1 unit from your wallet
-
-## API Documentation
-
-For detailed RandaFrame API documentation, see [RANDAFRAME_API_DOCUMENTATION.md](./RANDAFRAME_API_DOCUMENTATION.md)
-
-## Project Structure
-
-```
-RandaFrame/
-├── app/                          # Backend API
-│   ├── __init__.py
-│   ├── main.py                   # FastAPI application entry point
-│   ├── config.py                 # Configuration management
-│   ├── crypto.py                 # AES-256-CBC encryption utilities
-│   ├── models.py                 # Pydantic models
-│   ├── nin_client.py             # NIN API client
-│   └── routes/                   # API routes
-│       ├── __init__.py
-│       ├── auth.py               # Authentication endpoints
-│       ├── wallet.py             # Wallet endpoints
-│       └── nin.py                # NIN validation endpoints
-├── client/                        # React Frontend
-│   ├── src/
-│   │   ├── components/           # Reusable components
-│   │   ├── context/              # React contexts
-│   │   ├── pages/                # Page components
-│   │   ├── services/             # API service layer
-│   │   ├── styles/               # Global styles
-│   │   └── App.jsx               # Main app component
-│   └── package.json
-├── requirements.txt               # Python dependencies
-├── .env                          # Environment configuration
-├── README.md                     # This file
-└── RANDAFRAME_API_DOCUMENTATION.md  # API documentation
+```bash
+git clone <your-fork-or-this-repo> randaveriapi
+cd randaveriapi
+python -m venv venv && source venv/bin/activate
+pip install -r requirements.txt
 ```
 
-## Technologies Used
+### 2. Configure your environment
 
-### Backend
-- **FastAPI**: Modern, fast web framework
-- **Pycryptodome**: AES-256-CBC encryption
-- **HTTPX**: Async HTTP client
-- **Pydantic**: Data validation
-- **Uvicorn**: ASGI server
-
-### Frontend
-- **React 18**: UI library
-- **React Router**: Navigation
-- **Axios**: HTTP client
-- **Vite**: Build tool
-- **Custom CSS**: Premium glassmorphism styling
-
-## Configuration
-
-### Environment Variables
-
-Edit `.env` to configure:
-
-```env
-NIN_API_BASE_URL=http://premiere.vuvaa.com/demo/NIN_Validation/nin_processor
-ENCRYPTION_KEY=FD!-F=15B46BAD21
-ENCRYPTION_IV=0123456789012345
-ENTERPRISE_ID=Fgwzi7hZtWU
-API_HOST=0.0.0.0
-API_PORT=8000
-DEBUG=True
-ALLOWED_ORIGINS=http://localhost:3000,http://localhost:5174
+```bash
+cp .env.example .env
+# Edit .env — the only value you typically need to set is ALLOWED_ORIGINS
+# (your portal's frontend origins).
 ```
 
-## Security Notes
+`RANDAVERIFY_API_BASE_URL` defaults to `https://api.randaverify.com/v1` and rarely needs changing.
 
-- Demo credentials are included for testing
-- For production, use proper encryption keys
-- Implement rate limiting
-- Use HTTPS in production
-- Store access tokens securely
+### 3. Start the portal
 
-## Troubleshooting
+```bash
+python -m uvicorn app.main:app --host 0.0.0.0 --port 8000
+```
 
-### Backend not starting
-- Ensure all Python dependencies are installed
-- Check port 8000 is not in use
-- Verify `.env` file exists
+OpenAPI docs at `http://localhost:8000/docs`. Health probe at `/health`.
 
-### Frontend not connecting to backend
-- Ensure backend is running on port 8000
-- Check CORS configuration in `app/main.py`
-- Verify API_BASE_URL in `client/src/services/api.js`
+### 4. (Optional) Start the React client
 
-### NIN validation failing
-- Ensure you're using test NINs for demo
-- Check access token is being sent
-- Verify wallet has sufficient units
+```bash
+cd client
+npm install
+npm run dev          # http://localhost:5174
+```
+
+## Local API surface
+
+| Method | Path | Body | Auth | Wraps |
+|---|---|---|---|---|
+| POST | `/api/auth/login` | `{username, password}` | none | `POST /v1/login` |
+| POST | `/api/auth/register` | `{username, email, password, ...}` | Bearer (admin) | `POST /v1/org/users` |
+| POST | `/api/wallet/balance` | `{}` | Bearer | `GET /v1/me` (derived) |
+| POST | `/api/wallet/transactions` | `{}` | Bearer | `GET /v1/transactions` |
+| POST | `/api/nin/verify` | `{nin, reason?}` | Bearer | `POST /v1/verify-nin` |
+
+The portal mirrors `api.randaverify.com`'s HTTP status semantics — `401` for missing/expired tokens, `402` for an empty wallet, `403` for suspended users.
+
+## Verifying your install
+
+After the portal is up, run a smoke test against one of our fixture NINs (no units consumed):
+
+```bash
+TOKEN=$(curl -s -X POST http://localhost:8000/api/auth/login \
+  -H 'Content-Type: application/json' \
+  -d '{"username":"YOUR_ADMIN_USERNAME","password":"YOUR_TEMP_PASSWORD"}' \
+  | python -c 'import json,sys; print(json.load(sys.stdin)["access_token"])')
+
+curl -X POST http://localhost:8000/api/nin/verify \
+  -H "Authorization: Bearer $TOKEN" \
+  -H 'Content-Type: application/json' \
+  -d '{"nin":"12345678901","reason":"corporate"}'
+```
+
+You should get back the fixture record (`fname: "SUMAILA"`, `lname: "AKOWE"`, etc.). Once that works, email **access@randaverify.com** with your Order ID and your purchased units will be released to your wallet.
+
+## Documentation
+
+- **[Self-Hosted onboarding](https://docs.randaverify.com/v1/getting-started/)** — overview, KYB requirements, auth flow
+- **[Verification endpoints](https://docs.randaverify.com/v1/verification/overview/)** — every endpoint your portal exposes (under different paths), with curl / Python / Node examples
+- **[Testing with fixture NINs](https://docs.randaverify.com/v1/testing/)** — exercise without consuming real units
+- **[Support](https://docs.randaverify.com/v1/reference/support/)** — response-time SLAs
+
+## Project structure
+
+```
+randaveriapi/
+├── app/
+│   ├── main.py             # FastAPI entry point
+│   ├── config.py           # Settings (env-driven)
+│   ├── nin_client.py       # httpx client for api.randaverify.com
+│   ├── models.py           # Pydantic request models
+│   └── routes/
+│       ├── auth.py         # /api/auth/login, /api/auth/register
+│       ├── wallet.py       # /api/wallet/balance, /api/wallet/transactions
+│       └── nin.py          # /api/nin/verify
+├── client/                 # Reference React frontend (optional)
+├── requirements.txt
+├── .env.example
+└── README.md               # this file
+```
 
 ## License
 
-Proprietary - RandaFrame System
-
-## Support
-
-For technical support, contact the system administrator.
+Maintained by RandaVerify. Contact **access@randaverify.com** for licence terms specific to your deployment.

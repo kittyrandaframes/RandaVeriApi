@@ -1,91 +1,80 @@
-"""
-HTTP client for NIN Validation API communication
+"""HTTP client for the upstream RandaVerify API (api.randaverify.com).
+
+Previously this file wrapped the Vuvaa NIN bridge with AES-256-CBC envelope
+encryption. RandaVerify's hosted backend uses plain JSON + Bearer JWT, so the
+envelope is gone. The local /api/* routes still expose the same surface to the
+customer's frontend; only the upstream protocol changed.
 """
 import httpx
-from typing import Dict, Any, Optional
+from fastapi import HTTPException
+from typing import Any, Dict, Optional
+
 from .config import settings
-from .crypto import crypto_service
 
 
-class NINAPIClient:
-    """Client for communicating with the NIN Validation API"""
-    
-    def __init__(self):
-        """Initialize with base URL from settings"""
-        self.base_url = settings.nin_api_base_url
+class RandaVerifyAPIClient:
+    """Thin async wrapper over httpx for calls to api.randaverify.com/v1.
+
+    The class intentionally exposes one generic `request` method rather than
+    per-endpoint helpers — adding a new upstream endpoint should be a one-line
+    change in the calling route, not a new method here.
+    """
+
+    def __init__(self) -> None:
+        self.base_url = settings.randaverify_api_base_url.rstrip("/")
         self.timeout = 30.0
-    
-    async def send_encrypted_request(
+
+    async def request(
         self,
-        endpoint: str,
-        data: Dict[str, Any],
-        access_token: Optional[str] = None
-    ) -> Dict[str, Any]:
+        method: str,
+        path: str,
+        *,
+        json: Optional[Dict[str, Any]] = None,
+        data: Optional[Dict[str, Any]] = None,
+        params: Optional[Dict[str, Any]] = None,
+        access_token: Optional[str] = None,
+    ) -> Any:
+        """Send a request to api.randaverify.com and return the parsed JSON body.
+
+        Propagates upstream HTTP status codes via HTTPException so a 401 / 402
+        / 4xx / 5xx surfaces to the caller's frontend with the same semantics
+        as if they'd hit api.randaverify.com directly. Network errors map to
+        502, timeouts to 504.
         """
-        Send encrypted request to NIN API and return decrypted response
-        
-        Args:
-            endpoint: API endpoint (e.g., '/create_user', '/login')
-            data: Data to encrypt and send
-            access_token: Optional Bearer token for authenticated endpoints
-            
-        Returns:
-            Decrypted response data
-            
-        Raises:
-            httpx.HTTPError: If request fails
-            ValueError: If encryption/decryption fails
-        """
+        headers: Dict[str, str] = {"Accept": "application/json"}
+        if access_token:
+            headers["Authorization"] = f"Bearer {access_token}"
+
+        url = f"{self.base_url}{path}"
         try:
-            # Encrypt the payload
-            encrypted_payload = crypto_service.encrypt_payload(data)
-            
-            # Prepare request payload
-            request_body = {"payload": encrypted_payload}
-            
-            # Prepare headers
-            headers = {
-                "Content-Type": "application/json",
-                "Access-Control-Allow-Origin": "*",
-                "Access-Control-Allow-Methods": "PUT, GET, POST"
-            }
-            
-            # Add Bearer token if provided
-            if access_token:
-                headers["Authorization"] = f"Bearer {access_token}"
-            
-            # Construct full URL
-            url = f"{self.base_url}{endpoint}"
-            
-            # Send request
             async with httpx.AsyncClient(timeout=self.timeout) as client:
-                response = await client.post(
+                response = await client.request(
+                    method,
                     url,
-                    json=request_body,
-                    headers=headers
+                    json=json,
+                    data=data,
+                    params=params,
+                    headers=headers,
                 )
-                
-                # Raise for HTTP errors
-                response.raise_for_status()
-                
-                # Parse response
-                response_json = response.json()
-                
-                # Decrypt the response payload
-                if "payload" in response_json:
-                    decrypted_data = crypto_service.decrypt_payload(response_json["payload"])
-                    return decrypted_data
-                else:
-                    # Return as-is if no encrypted payload
-                    return response_json
-                    
-        except httpx.HTTPError as e:
-            raise Exception(f"NIN API request failed: {str(e)}")
-        except ValueError as e:
-            raise Exception(f"Encryption/decryption error: {str(e)}")
-        except Exception as e:
-            raise Exception(f"Unexpected error: {str(e)}")
+        except httpx.TimeoutException:
+            raise HTTPException(status_code=504, detail="RandaVerify API timed out")
+        except httpx.HTTPError as exc:
+            raise HTTPException(status_code=502, detail=f"RandaVerify API unreachable: {exc}")
+
+        if response.status_code >= 400:
+            detail: Any
+            try:
+                upstream = response.json()
+                detail = upstream.get("detail") if isinstance(upstream, dict) else upstream
+            except Exception:
+                detail = response.text or f"HTTP {response.status_code}"
+            raise HTTPException(status_code=response.status_code, detail=detail or f"HTTP {response.status_code}")
+
+        try:
+            return response.json()
+        except Exception:
+            return {"raw": response.text}
 
 
-# Global client instance
-nin_api_client = NINAPIClient()
+# Module-level singleton; FastAPI routes import and reuse.
+api_client = RandaVerifyAPIClient()

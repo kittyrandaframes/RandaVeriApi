@@ -1,22 +1,24 @@
-"""
-RandaFrame API - Main Application Entry Point
-An independent bridge API for NIN Validation services
+"""RandaVerify Self-Hosted Portal — main application entry point.
+
+This server is a thin proxy in front of RandaVerify's hosted backend
+(api.randaverify.com). It exposes a stable /api/* surface to the
+customer's frontend, holds per-request Bearer tokens, and forwards
+calls upstream. No NIN, wallet, or user data is stored locally.
 """
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from .config import settings
-from .routes import auth, wallet, nin
 
-# Initialize FastAPI app
+from .config import settings
+from .routes import auth, nin, wallet
+
 app = FastAPI(
-    title="RandaFrame API",
-    description="Independent Bridge API for NIN Validation Services",
-    version="1.0.0",
+    title="RandaVerify Self-Hosted Portal",
+    description="Self-hosted proxy in front of api.randaverify.com",
+    version="2.0.0",
     docs_url="/docs",
-    redoc_url="/redoc"
+    redoc_url="/redoc",
 )
 
-# Configure CORS
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origins,
@@ -25,7 +27,6 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Include routers
 app.include_router(auth.router)
 app.include_router(wallet.router)
 app.include_router(nin.router)
@@ -33,23 +34,18 @@ app.include_router(nin.router)
 
 @app.get("/")
 async def root():
-    """Root endpoint - API information"""
     return {
-        "name": "RandaFrame API",
-        "version": "1.0.0",
-        "description": "Independent Bridge API for NIN Validation Services",
+        "name": "RandaVerify Self-Hosted Portal",
+        "version": "2.0.0",
+        "upstream": settings.randaverify_api_base_url,
         "documentation": "/docs",
-        "status": "operational"
+        "status": "operational",
     }
 
 
 @app.get("/health")
 async def health_check():
-    """Health check endpoint"""
-    return {
-        "status": "healthy",
-        "service": "RandaFrame API"
-    }
+    return {"status": "healthy", "service": "randaveri-portal"}
 
 
 if __name__ == "__main__":
@@ -58,5 +54,5 @@ if __name__ == "__main__":
         "app.main:app",
         host=settings.api_host,
         port=settings.api_port,
-        reload=settings.debug
+        reload=settings.debug,
     )

@@ -1,133 +1,57 @@
-"""
-Pydantic models for request/response validation
+"""Pydantic models for request/response validation on the local /api/* surface.
+
+These models describe what the customer's frontend sends to THIS server.
+Upstream response shapes from api.randaverify.com are passed through as dicts;
+we don't re-validate them here because the upstream is the source of truth.
 """
 from pydantic import BaseModel, Field
-from typing import Optional, List
-from datetime import datetime
+from typing import List, Optional
 
 
-# Authentication Models
-class CreateUserRequest(BaseModel):
-    """User registration request"""
-    email: str
-    password: str = Field(..., min_length=6)
-    firstname: str
-    lastname: str
-    username: str
-    dob: str = Field(..., description="Date of birth (YYYY-MM-DD)")
-    gender: str = Field(..., pattern="^(Male|Female)$")
-    address: str
-    state: str
-    phone: str
-    account_level: str = Field(default="2", description="Account level (1-5)")
-    ip_addresses: List[str] = Field(default=["127.0.0.1", "::1"])
-
+# ---- Authentication ------------------------------------------------------
 
 class LoginRequest(BaseModel):
-    """User login request"""
+    """Posted to /api/auth/login. Forwarded as form data to /v1/login."""
     username: str
     password: str
 
 
-class LoginResponse(BaseModel):
-    """User login response"""
-    status: int
-    message: str
-    data: dict
+class CreateUserRequest(BaseModel):
+    """Posted to /api/auth/register by an org-admin caller.
 
-
-# Wallet Models
-class GetWalletRequest(BaseModel):
-    """Get wallet details request"""
+    Wraps POST /v1/org/users on api.randaverify.com. Only the org-admin's
+    Bearer token in the Authorization header may create users; this endpoint
+    is NOT a self-registration form. Field names match what /v1/org/users
+    expects so the proxy can pass straight through.
+    """
     username: str
+    email: str
+    password: str = Field(..., min_length=8)
+    telephone: Optional[str] = None
+    full_name: Optional[str] = None
+    # Role string — comma-separated permission keys (e.g. "IDENTITY"
+    # or "org_admin,IDENTITY,WALLET"). Defaults on the upstream side.
+    role: Optional[str] = None
+    # Initial unit allocation carved from the org wallet for non-admin users.
+    units_balance: int = 0
 
 
-class WalletData(BaseModel):
-    """Wallet information"""
-    username: str
-    validation_units: int
+# ---- NIN verification ----------------------------------------------------
 
-
-class WalletResponse(BaseModel):
-    """Wallet details response"""
-    status: str
-    message: str
-    data: List[WalletData]
-
-
-# Transaction Models
-class TransactionHistoryRequest(BaseModel):
-    """Transaction history request"""
-    username: str
-
-
-class Transaction(BaseModel):
-    """Single transaction"""
-    type: str
-    transaction_id: str
-    source_acct: str
-    narration: str
-    amount: str
-    charges: str
-    response_code: str
-    payment_mode: str
-    created: str
-    payment_feedback: Optional[str]
-    validation_units_before: int
-    validation_units_after: int
-    status: str
-
-
-class TransactionHistoryResponse(BaseModel):
-    """Transaction history response"""
-    status: str
-    message: str
-    data: List[Transaction]
-
-
-# NIN Validation Models
 class VerifyNINRequest(BaseModel):
-    """NIN verification request"""
-    username: str
-    nin: str = Field(..., description="National Identity Number")
+    """Posted to /api/nin/verify. Forwarded to /v1/verify-nin."""
+    nin: str = Field(..., min_length=11, max_length=11, description="11-digit National Identity Number")
+    # Optional — defaults to settings.default_verification_reason. Pick a key
+    # from https://docs.randaverify.com/v1/ops/reasons/.
+    reason: Optional[str] = None
 
 
-class NINData(BaseModel):
-    """NIN validation result"""
-    transaction_id: str
-    fname: str
-    mname: Optional[str]
-    lname: str
-    dob: str
-    phone: str
-    stateOfOrigin: str
-    lgaOfOrigin: str
-    town: str
-    residenceAdress: str
-    residenceTown: str
-    residenceState: str
-    residenceLga: str
-    image: str
-    validation_units_before: int
-    validation_units_after: int
+# ---- Generic -------------------------------------------------------------
 
-
-class VerifyNINResponse(BaseModel):
-    """NIN verification response"""
-    status: int
-    message: str
-    data: NINData
-
-
-# Generic Models
 class ErrorResponse(BaseModel):
-    """Error response"""
-    status: str
-    message: str
-    payment_feedback: Optional[str] = None
+    detail: str
 
 
 class SuccessResponse(BaseModel):
-    """Generic success response"""
     status: str
     message: str
